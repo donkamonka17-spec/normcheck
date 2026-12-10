@@ -1,0 +1,255 @@
+{
+ "spec": "expected verdicts were written before running the tool, from the README alone, and before any fixture existed",
+ "hard_rule": "exit code always hard; verdict_hard/green_hard say whether the expectation is a requirement (true) or a prediction (false)",
+ "cases": [
+  {
+   "id": "F01",
+   "file": "F01.png",
+   "args": [
+    "F01.png"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "README: flat map valid; no --height so green unknown"
+  },
+  {
+   "id": "F01h",
+   "file": "F01.png",
+   "args": [
+    "F01.png",
+    "--height",
+    "HF.png"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "unknown",
+   "green_hard": false,
+   "note": "flat height; prediction: unknown, no crash (README silent)"
+  },
+  {
+   "id": "F02",
+   "file": "F02.png",
+   "args": [
+    "F02.png",
+    "--height",
+    "HS.png",
+    "--tiling"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "OpenGL",
+   "green_hard": true,
+   "note": "tiling: no mismatch expected (prediction)"
+  },
+  {
+   "id": "F03",
+   "file": "F03.png",
+   "args": [
+    "F03.png",
+    "--height",
+    "H3.png",
+    "--tiling"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "OpenGL",
+   "green_hard": true,
+   "note": "tiling: no mismatch expected (prediction)"
+  },
+  {
+   "id": "F04a",
+   "file": "F04.png",
+   "args": [
+    "F04.png",
+    "--height",
+    "HS.png"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "DirectX",
+   "green_hard": true,
+   "note": ""
+  },
+  {
+   "id": "F04b",
+   "file": "F04.png",
+   "args": [
+    "F04.png"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "green only with --height"
+  },
+  {
+   "id": "F05",
+   "file": "F05.png",
+   "args": [
+    "F05.png"
+   ],
+   "exit": 1,
+   "verdict": "not a normal map",
+   "verdict_hard": false,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "verdict word is prediction; exit 1 required"
+  },
+  {
+   "id": "F06a",
+   "file": "F06a.png",
+   "args": [
+    "F06a.png"
+   ],
+   "exit": 1,
+   "verdict": "not a normal map",
+   "verdict_hard": false,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "verdict word is prediction"
+  },
+  {
+   "id": "F06b",
+   "file": "F06b.png",
+   "args": [
+    "F06b.png"
+   ],
+   "exit": 1,
+   "verdict": "not a normal map",
+   "verdict_hard": true,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "uniform 0.92 scale: all pixels off by more than 5%, the 80% rule gives the verdict (README)"
+  },
+  {
+   "id": "F07",
+   "file": "F07.png",
+   "args": [
+    "F07.png"
+   ],
+   "exit": 1,
+   "verdict": "not a normal map",
+   "verdict_hard": true,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "README names noise"
+  },
+  {
+   "id": "F08",
+   "file": "F08.png",
+   "args": [
+    "F08.png"
+   ],
+   "exit": 2,
+   "verdict": null,
+   "verdict_hard": false,
+   "green": null,
+   "green_hard": false,
+   "note": "grayscale refused, stderr message; no stdout report is a prediction"
+  },
+  {
+   "id": "F09a",
+   "file": "F09.png",
+   "args": [
+    "F09.png"
+   ],
+   "exit": 2,
+   "verdict": null,
+   "verdict_hard": false,
+   "green": null,
+   "green_hard": false,
+   "note": "16-bit RGB refused via the PNG header bit depth"
+  },
+  {
+   "id": "F09b",
+   "file": "F02.png",
+   "args": [
+    "F02.png",
+    "--height",
+    "F09h.png"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "OpenGL",
+   "green_hard": true,
+   "note": "16-bit height map is fine"
+  },
+  {
+   "id": "F10",
+   "file": "F10.png",
+   "args": [
+    "F10.png"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "alpha ignored; stats identical to F02"
+  },
+  {
+   "id": "F10h",
+   "file": "F10.png",
+   "args": [
+    "F10.png",
+    "--height",
+    "HS.png"
+   ],
+   "exit": 0,
+   "verdict": "plausible normal map",
+   "verdict_hard": true,
+   "green": "OpenGL",
+   "green_hard": true,
+   "note": "with HS: OpenGL"
+  },
+  {
+   "id": "F11",
+   "file": "F11.png",
+   "args": [
+    "F11.png"
+   ],
+   "exit": 1,
+   "verdict": "not a normal map",
+   "verdict_hard": false,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "b=0 -> z<0 share 100%; verdict word is prediction"
+  },
+  {
+   "id": "F11l",
+   "file": "F11l.png",
+   "args": [
+    "F11l.png"
+   ],
+   "exit": 2,
+   "verdict": null,
+   "verdict_hard": false,
+   "green": null,
+   "green_hard": false,
+   "note": "LA refused (non-RGB)"
+  },
+  {
+   "id": "F12",
+   "file": "F12.png",
+   "args": [
+    "F12.png",
+    "--tiling"
+   ],
+   "exit": 1,
+   "verdict": "plausible normal map",
+   "verdict_hard": false,
+   "green": "unknown",
+   "green_hard": true,
+   "note": "stats plausible, wrap mismatch reported (exit 1); step numbers are averaged over three channels"
+  }
+ ]
+}
