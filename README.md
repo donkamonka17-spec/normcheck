@@ -124,10 +124,13 @@ hostile name cannot drive the terminal.
   bit depth in the PNG header, so it only covers PNG; other containers (for example TIFF) are not checked
   and Pillow may read them as 8-bit. A 16-bit height map is fine
   for `--height`.
-- PNG data-chunk checksums are not verified: a corrupt image data chunk (IDAT) can pass as a plausible map
-  (header chunk errors are rejected as unreadable, exit 2).
-- Files over 1024 rows are checked on 1024 evenly spaced rows. The tool is pure Python and takes a few
-  seconds on a 1 megapixel map (not benchmarked).
+- PNG data-chunk checksums are not verified: an image data chunk (IDAT) whose stored checksum is wrong can
+  pass as a plausible map (checked: a file whose IDAT checksum bytes were altered gave "plausible", exit 0).
+  Damage inside the compressed data itself was refused as a broken data stream (exit 2) in the one case tried,
+  and header chunk errors are rejected as unreadable, exit 2.
+- Files over 1024 rows are checked on 1024 evenly spaced rows. The tool is pure Python. On the
+  author's machine a 1000x1000 map took about 0.4 s and 2000x2000 about 0.8 s (single runs, not a benchmark;
+  machine-dependent).
 - The green guess needs a height map registered pixel-for-pixel. In synthetic runs at the current 0.3 threshold
   (96x96 maps, 24 seeds x 2 conventions per case, synthetic only): with a matching height map, 480 cases gave
   400 correct, 80 unknown, 0 wrong (the unknowns come from added height noise; the earlier, lower threshold gave
@@ -154,7 +157,7 @@ files from real tools.
 
 prints the SHA-256 of each file and writes 18 small synthetic PNGs (flat, sphere, bumps, flipped green or z, scaled, noise, grayscale, 16-bit,
 RGBA, two-channel, a tiling seam) into a new directory, byte-identical on every run on one machine, and
-refuses to overwrite existing files. `tools/fixtures_expected.json` holds the expected result for each
+refuses to overwrite existing files (it exits 1 when it refuses). `tools/fixtures_expected.json` holds the expected result for each
 (exit code, verdict, green guess); the first version of the expected verdicts was written before running the tool, from the
 README alone; three entries were corrected afterwards (the F06b verdict, and notes for F09a and F12) once the run
 showed a prediction or the README was wrong, and exit codes were not changed. `tests/test_fixtures.py` checks them. The exit codes are hard requirements; where a verdict was
