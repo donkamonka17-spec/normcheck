@@ -220,6 +220,30 @@ class TestFormats(Base):
         code, out, err = self.run_cli(short)
         self.assertEqual(code, 2)
 
+    def _fifo_case(self, make_args):
+        import signal
+        fifo = self.p("pipe")
+        os.mkfifo(fifo)
+        ok = self.save(Image.new("RGB", (8, 8), (128, 128, 255)), "ok.png")
+        def boom(*a):
+            raise AssertionError("opening the FIFO blocked")
+        old = signal.signal(signal.SIGALRM, boom)
+        signal.alarm(5)
+        try:
+            code, out, err = self.run_cli(*make_args(ok, fifo))
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("not a regular file", err)
+
+    def test_fifo_as_image_refused(self):
+        self._fifo_case(lambda ok, fifo: [fifo])
+
+    def test_fifo_as_height_refused(self):
+        self._fifo_case(lambda ok, fifo: [ok, "--height", fifo])
+
     def test_rgba(self):
         img = normals(height("bumps")).convert("RGBA")
         code, r = self.js(self.save(img, "a.png"))

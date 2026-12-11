@@ -5,6 +5,7 @@ import array
 import json
 import math
 import os
+import stat
 import sys
 import tempfile
 
@@ -53,10 +54,21 @@ def png_bit_depth(path):
     return head[24]
 
 
+def _need_regular(path, what):
+    """Refuse a FIFO, device or socket before opening it (opening a FIFO blocks forever)."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return  # missing or unreadable: the normal open reports it
+    if not stat.S_ISREG(st.st_mode) and not stat.S_ISDIR(st.st_mode):
+        raise CannotRun("cannot read %s as an image (not a regular file)" % what)
+
+
 def load_rgb(path, what="file"):
     """Return (width, height, rows, note) with rows = list of bytes (RGB, 8 bit)."""
     if Image is None:
         raise CannotRun("Pillow is not installed")
+    _need_regular(path, what)
     try:
         im = Image.open(path)
         im.load()
@@ -180,6 +192,7 @@ def plausibility(stats, w, h, rows):
 def to_gray(path):
     if Image is None:
         raise CannotRun("Pillow is not installed")
+    _need_regular(path, "height map")
     try:
         im = Image.open(path)
         im.load()
