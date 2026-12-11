@@ -345,7 +345,7 @@ def text_report(r):
         L.append("wrote green-flipped copy: %s" % _q(r["flipped_to"]))
     for p in r["problems"]:
         L.append("problem: " + p)
-    if r["problems"] and r["verdict"] == "plausible normal map":
+    if r["problems"] and "flip_error" not in r and r["verdict"] == "plausible normal map":
         L.append("exit 1: the verdict is plausible, but see the problem lines above")
     return "\n".join(L)
 
@@ -371,7 +371,7 @@ def main(argv=None):
         return 2
     print(json.dumps(res, indent=2, sort_keys=True) if a.json else text_report(res))
     if "flip_error" in res:
-        print("normcheck: cannot run: %s (the report above is valid; no copy was written)" % _q(res["flip_error"]), file=sys.stderr)
+        print("normcheck: cannot run: %s (the report above is valid; no new copy was written)" % _q(res["flip_error"]), file=sys.stderr)
         return 2
     return 1 if problem else 0
 

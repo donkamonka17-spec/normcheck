@@ -383,6 +383,21 @@ class TestFixes(Base):
         self.assertNotIn("nodir", err)
         self.assertNotIn("/", err.replace("normcheck: cannot run: ", ""))
 
+    def test_flip_failure_has_no_exit1_line(self):
+        flat = self.save(normals(height("bumps")), "m.png")
+        code, out, err = self.run_cli(flat, "--flip-g", self.p("nodir/o.png"))
+        self.assertEqual(code, 2)
+        self.assertNotIn("exit 1:", out)
+        self.assertIn("no new copy was written", err)
+
+    def test_exit1_line_when_plausible_with_problem(self):
+        img = Image.new("RGB", (N, N), (60, 128, 230))
+        img.paste((200, 128, 230), (N // 2, 0, N, N))
+        code, out, err = self.run_cli(self.save(img, "m.png"), "--tiling")
+        self.assertEqual(code, 1)
+        self.assertIn("verdict: plausible normal map", out)
+        self.assertTrue(out.rstrip().endswith("see the problem lines above"))
+
     def test_flip_broken_symlink_not_replaced(self):
         link = self.p("dangling.png")
         os.symlink(self.p("gone.png"), link)
