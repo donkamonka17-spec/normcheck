@@ -8,6 +8,7 @@ import os
 import stat
 import sys
 import tempfile
+import warnings
 
 try:
     from PIL import Image
@@ -64,14 +65,28 @@ def _need_regular(path, what):
         raise CannotRun("cannot read %s as an image (not a regular file)" % what)
 
 
+def _open_image(path):
+    """Image.open + load; a Pillow DecompressionBombWarning (which would print a system
+    path on stderr) becomes a CannotRun with no path."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        try:
+            im = Image.open(path)
+            im.load()
+        except Image.DecompressionBombWarning:
+            raise CannotRun("image is very large (over %d pixels), refusing" % Image.MAX_IMAGE_PIXELS)
+    return im
+
+
 def load_rgb(path, what="file"):
     """Return (width, height, rows, note) with rows = list of bytes (RGB, 8 bit)."""
     if Image is None:
         raise CannotRun("Pillow is not installed")
     _need_regular(path, what)
     try:
-        im = Image.open(path)
-        im.load()
+        im = _open_image(path)
+    except CannotRun:
+        raise
     except FileNotFoundError:
         raise CannotRun("%s not found: %s" % (what, path))
     except Exception as e:
@@ -194,8 +209,9 @@ def to_gray(path):
         raise CannotRun("Pillow is not installed")
     _need_regular(path, "height map")
     try:
-        im = Image.open(path)
-        im.load()
+        im = _open_image(path)
+    except CannotRun:
+        raise
     except FileNotFoundError:
         raise CannotRun("height map not found: %s" % path)
     except Exception as e:
@@ -245,6 +261,8 @@ def convention(rows, w, h, hpath):
             n += 1
     if n == 0 or sxx == 0 or syy == 0 or sgx == 0 or sgy == 0:
         return {"guess": "unknown", "why": "height or normal map has no slopes to compare"}
+    if not all(math.isfinite(v) for v in (sxx, syy, sxy_x, sxy_y, sgx, sgy)):
+        return {"guess": "unknown", "why": "height map has non-finite values (NaN or inf)"}
     cx = sxy_x / math.sqrt(sxx * sgx)   # expect negative if height is "up"
     cy = sxy_y / math.sqrt(syy * sgy)   # expect positive (OpenGL) if height is "up"
     if abs(cx) < MIN_CORR or abs(cy) < MIN_CORR:
@@ -269,8 +287,12 @@ def flip_g(path, out):
         if same:
             raise CannotRun("--flip-g output is the input file; refusing to overwrite")
         raise CannotRun("--flip-g output already exists (file or symlink), refusing to overwrite")
-    im = Image.open(path)
-    im.load()
+    try:
+        im = _open_image(path)
+    except CannotRun:
+        raise
+    except Exception:
+        raise CannotRun("--flip-g could not read the input file (nothing written)")
     if im.mode not in ("RGB", "RGBA"):
         raise CannotRun("--flip-g needs an RGB or RGBA 8-bit file, got %s" % im.mode)
     bands = list(im.split())
@@ -294,6 +316,8 @@ def flip_g(path, out):
             os.link(tmp, out)  # fails if out appeared meanwhile: no clobber
         except FileExistsError:
             raise CannotRun("--flip-g output already exists (file or symlink), refusing to overwrite")
+        except OSError:
+            raise CannotRun("--flip-g could not create the output file (nothing written)")
     finally:
         if os.path.lexists(tmp):
             os.unlink(tmp)
@@ -312,7 +336,7 @@ def run(args):
     res["plausible_normal_map"] = plaus
     res["verdict"] = "plausible normal map" if plaus else "not a normal map"
     problems = list(reasons)
-    if args.height:
+    if args.height is not None:
         res["green_convention"] = convention(rows, w, h, args.height)
     else:
         res["green_convention"] = {"guess": "unknown", "why": "no --height given"}
@@ -322,7 +346,7 @@ def run(args):
         if em and em["mismatch"]:
             problems.append("wrap-edge mismatch (tiling would show a seam)")
     res["problems"] = problems
-    if args.flip_g:
+    if args.flip_g is not None:
         try:
             flip_g(args.file, args.flip_g)
             res["flipped_to"] = args.flip_g

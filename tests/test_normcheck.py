@@ -493,6 +493,60 @@ class TestFixes(Base):
     def test_threshold_constant(self):
         self.assertEqual(normcheck.MIN_CORR, 0.3)
 
+    # --- later fixes ---
+    def test_nan_height_is_unknown_and_json_valid(self):
+        import struct
+        vals = [1.0] * 64
+        vals[27] = float("nan")
+        hm = Image.frombytes("F", (8, 8), struct.pack("<64f", *vals))
+        hp = self.p("nan.tif")
+        hm.save(hp)
+        small = self.save(normals(height("bumps", 8)), "s.png")
+        code, out, err = self.run_cli(small, "--height", hp, "--json")
+
+        def refuse(c):
+            raise ValueError(c)
+        d = json.loads(out, parse_constant=refuse)  # bare NaN would raise
+        self.assertEqual(d["green_convention"]["guess"], "unknown")
+        self.assertIn("non-finite", d["green_convention"]["why"])
+        code, out, err = self.run_cli(small, "--height", hp)
+        self.assertIn("green convention: unknown (height map has non-finite", out)
+
+    def test_flip_long_name_clean_message_report_first(self):
+        code, out, err = self.run_cli(self.src, "--flip-g", self.p("a" * 300 + ".png"))
+        self.assertEqual(code, 2)
+        self.assertIn("verdict: plausible normal map", out)
+        self.assertIn("could not create the output file", err)
+        self.assertNotIn(self.td.name, err)
+        self.assertNotIn("Errno", err)
+        self.assertEqual(len(err.strip().splitlines()), 1)
+
+    def test_decompression_bomb_warning_is_clean_refusal(self):
+        import struct, zlib
+
+        def chunk(t, d):
+            c = struct.pack(">I", len(d)) + t + d
+            return c + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+        png = (normcheck.PNG_SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", 10000, 10000, 8, 2, 0, 0, 0))
+               + chunk(b"IDAT", b"") + chunk(b"IEND", b""))
+        p = self.p("big.png")
+        with open(p, "wb") as f:
+            f.write(png)
+        code, out, err = self.run_cli(p)
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("very large", err)
+        self.assertNotIn("Warning", err)
+        self.assertNotIn(self.td.name, err.replace(p, ""))
+
+    def test_empty_names_not_silently_ignored(self):
+        code, out, err = self.run_cli(self.src, "--flip-g", "")
+        self.assertEqual(code, 2)
+        self.assertIn("could not create", err)
+        code, out, err = self.run_cli(self.src, "--height", "")
+        self.assertEqual(code, 2)
+        self.assertIn("height map not found", err)
+
 
 if __name__ == "__main__":
     unittest.main()
